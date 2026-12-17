@@ -1,0 +1,49 @@
+name: Build SmartLink Offline APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Build Release APK
+        run: |
+          APP_DIR="."
+          if [ -f "SmartLink_Flutter_Offline/pubspec.yaml" ]; then
+            APP_DIR="SmartLink_Flutter_Offline"
+          fi
+          cd "$APP_DIR"
+          cp pubspec.yaml /tmp/pubspec.yaml.bak
+          cp lib/main.dart /tmp/main.dart.bak
+          flutter create --platforms=android --org com.smartlink --project-name smartlink_offline .
+          cp /tmp/pubspec.yaml.bak pubspec.yaml
+          cp /tmp/main.dart.bak lib/main.dart
+          python3 scripts/configure_android.py
+          flutter pub get
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/SmartLink-Offline.apk"
+
+      - name: Upload SmartLink Offline APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartLink-Offline-APK
+          path: SmartLink-Offline.apk
+          retention-days: 30
