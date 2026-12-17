@@ -1,0 +1,23 @@
+name: smartlink_offline
+description: SmartLink Offline — Direct offline photo and file transfer between Android devices using a 6-digit pairing code (Wi-Fi Direct / Nearby Connections).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  nearby_connections: ^4.3.0
+  file_picker: ^8.1.2
+  permission_handler: ^11.3.1
+  path_provider: ^2.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
