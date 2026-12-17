@@ -37,6 +37,17 @@ jobs:
           cp /tmp/pubspec.yaml.bak pubspec.yaml
           cp /tmp/main.dart.bak lib/main.dart
           python3 scripts/configure_android.py
+          python3 -c '
+          import re, pathlib
+          for name in ["android/app/build.gradle.kts", "android/app/build.gradle"]:
+              p = pathlib.Path(name)
+              if p.is_file():
+                  t = p.read_text()
+                  t = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 36", t)
+                  t = re.sub(r"compileSdk\s+flutter\.compileSdkVersion", "compileSdk 36", t)
+                  t = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 36", t)
+                  p.write_text(t)
+          '
           flutter pub get
           flutter build apk --release
           cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/SmartLink-Offline.apk"
