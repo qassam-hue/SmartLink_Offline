@@ -37,6 +37,7 @@ jobs:
           cp /tmp/pubspec.yaml.bak pubspec.yaml
           cp /tmp/main.dart.bak lib/main.dart
           python3 scripts/configure_android.py
+          flutter pub get
           python3 - << 'PYEOF'
           import re, pathlib
 
@@ -49,35 +50,16 @@ jobs:
                   t = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 36", t)
                   p.write_text(t)
 
-          root_kts = pathlib.Path("android/build.gradle.kts")
-          if root_kts.is_file():
-              hook = '''
-          subprojects {
-              plugins.withId("com.android.library") {
-                  extensions.findByName("android")?.let { ext ->
-                      val m = ext.javaClass.methods.firstOrNull {
-                          it.name == "setCompileSdk" && it.parameterTypes.size == 1 &&
-                              (it.parameterTypes[0] == Int::class.java || it.parameterTypes[0] == Integer::class.java)
-                      }
-                      m?.invoke(ext, 36)
-                  }
-              }
-          }
-          '''
-              root_kts.write_text(root_kts.read_text() + hook)
-
-          root_groovy = pathlib.Path("android/build.gradle")
-          if root_groovy.is_file():
-              hook = '''
-          subprojects {
-              plugins.withId("com.android.library") {
-                  android.compileSdk = 36
-              }
-          }
-          '''
-              root_groovy.write_text(root_groovy.read_text() + hook)
+          for g in pathlib.Path.home().glob(".pub-cache/hosted/pub.dev/*/android/build.gradle*"):
+              txt = g.read_text()
+              if g.name.endswith(".kts"):
+                  new_txt = re.sub(r"compileSdk\s*=\s*3[0-5]\b", "compileSdk = 36", txt)
+              else:
+                  new_txt = re.sub(r"compileSdk(?:Version)?\s*=?\s*3[0-5]\b", "compileSdk 36", txt)
+              if new_txt != txt:
+                  g.write_text(new_txt)
+                  print("Patched:", g)
           PYEOF
-          flutter pub get
           flutter build apk --release
           cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/SmartLink-Offline.apk"
 
